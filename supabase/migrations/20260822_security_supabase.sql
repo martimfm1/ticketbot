@@ -20,6 +20,16 @@ create table if not exists public.security_infractions (
   primary key (guild_id, user_id)
 );
 
+-- Earlier bootstrap SQL created these tables without the timestamp columns.
+-- Make the migration repair those existing production tables as well.
+alter table public.security_configs
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.security_infractions
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
 create index if not exists security_infractions_last_infraction_idx
   on public.security_infractions (guild_id, last_infraction_at desc);
 
