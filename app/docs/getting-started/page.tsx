@@ -60,7 +60,7 @@ cd silentra-ticket`}</code>
             </h2>
 
             <p className="mb-3 text-sm leading-6 text-zinc-400">
-              Using a virtual environment keeps the bot's dependencies isolated
+              Using a virtual environment keeps the bot&apos;s dependencies isolated
               from your system Python installation.
             </p>
 
@@ -87,7 +87,7 @@ source .venv/bin/activate`}</code>
             </h2>
 
             <p className="mb-3 text-sm leading-6 text-zinc-400">
-              Install all required Python dependencies from the project's
+              Install all required Python dependencies from the project&apos;s
               requirements file.
             </p>
 
