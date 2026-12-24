@@ -173,10 +173,8 @@ function normalizeResourcePayload(
     }
   }
   if (resource === "canned-responses") {
-    putString("title", 120, creating, "title", false);
-    if (!Object.prototype.hasOwnProperty.call(input, "title") && Object.prototype.hasOwnProperty.call(input, "name")) {
-      output.title = output.title ?? (input.name as string).trim();
-    }
+    const titleSource = typeof input.title === "string" ? "title" : "name";
+    putString("title", 120, creating, titleSource, false);
     putString("body", 8_000, creating, "body", true);
     putString("category", 80);
   }
@@ -204,10 +202,8 @@ function normalizeResourcePayload(
     putBoolean("enabled");
   }
   if (resource === "knowledge") {
-    putString("title", 200, creating, "title");
-    if (!Object.prototype.hasOwnProperty.call(input, "title") && Object.prototype.hasOwnProperty.call(input, "name")) {
-      putString("title", 200, creating, "name");
-    }
+    const titleSource = typeof input.title === "string" ? "title" : "name";
+    putString("title", 200, creating, titleSource);
     putString("content", 50_000, creating, "content", true);
     if (Object.prototype.hasOwnProperty.call(input, "slug")) {
       putString("slug", 120, creating, "slug");
