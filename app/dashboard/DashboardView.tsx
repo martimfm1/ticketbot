@@ -35,7 +35,7 @@ export default function DashboardView({ user, initialData }: DashboardViewProps)
   });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [guilds, setGuilds] = useState<DashboardGuild[]>([]);
-  const [guildId, setGuildId] = useState(initialData.server.current?.guildId ?? "");
+  const [guildId, setGuildId] = useState<string>(initialData.servers.current?.guildId ?? "");
   const [loadingGuilds, setLoadingGuilds] = useState(true);
   const [guildError, setGuildError] = useState<string | null>(null);
   const { data, loading, error: dashboardError, refresh } = useDashboard({ guildId, initialData });
