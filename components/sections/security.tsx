@@ -50,7 +50,7 @@ export function Security() {
               at the core
             </h2>
             <p className="mt-4 max-w-md text-base text-zinc-400">
-              We take your data and your community's trust seriously. Every
+              We take your data and your community&apos;s trust seriously. Every
               layer of SILENTRA Ticket is designed with security as a first
               priority, not an afterthought.
             </p>
