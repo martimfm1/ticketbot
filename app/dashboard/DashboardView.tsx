@@ -92,7 +92,7 @@ export default function DashboardView({ user, initialData }: DashboardViewProps)
 
   async function handleModerateSuggestion(messageId: string, status: "Approved" | "Rejected") {
     try {
-      const response = await fetch("/api/suggestions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message_id: messageId, status, guild_id: guildId }) });
+      const response = await fetch("/api/suggestions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message_id: messageId, status: status.toLowerCase(), guild_id: guildId }) });
       if (!response.ok) throw new Error(`Failed to update suggestion: ${response.status}`);
       await refresh();
       addToast(status === "Approved" ? "Sugestão aprovada." : "Sugestão rejeitada.");
