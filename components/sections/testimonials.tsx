@@ -46,7 +46,7 @@ export function Testimonials() {
                 ))}
               </div>
               <p className="flex-1 text-sm leading-relaxed text-zinc-300">
-                "{t.quote}"
+                &ldquo;{t.quote}&rdquo;
               </p>
               <div className="mt-4 flex items-center gap-3 border-t border-white/8 pt-4">
                 <Avatar className="h-8 w-8">
