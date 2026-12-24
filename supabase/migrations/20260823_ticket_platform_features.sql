@@ -69,7 +69,8 @@ create table if not exists public.ticket_tags (
 );
 
 create table if not exists public.ticket_tag_links (
-  ticket_id uuid not null,
+  -- Tickets are keyed by their Discord channel_id (BIGINT), not a UUID.
+  ticket_id bigint not null references public.tickets(channel_id) on delete cascade,
   tag_id uuid not null references public.ticket_tags(id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (ticket_id, tag_id)
