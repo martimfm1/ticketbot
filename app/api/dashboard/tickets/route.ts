@@ -11,7 +11,7 @@ const SNOWFLAKE = /^\d{17,20}$/;
 const ALLOWED_STATUS = new Set(["open", "pending", "closed"]);
 const ALLOWED_PRIORITY = new Set(["low", "normal", "high", "urgent"]);
 
-function normalizeTicket(ticket: Record<string, any>) {
+function normalizeTicket(ticket: Record<string, unknown>) {
   return {
     channelId: String(ticket.channel_id),
     guildId: ticket.guild_id == null ? null : String(ticket.guild_id),
