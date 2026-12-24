@@ -109,7 +109,7 @@ export class TicketStripeService {
     if (current && ACTIVE_STATUSES.has(current.status) && current.plan !== PLANS.FREE) throw new BillingError("An active paid subscription already exists for this server.", "SUBSCRIPTION_NOT_ACTIVE");
     const customer = await this.getOrCreateCustomer(session, guildId);
     const isNewPro = requestedPlan === PLANS.PRO && !current;
-    const origin = (process.env.NEXT_PUBLIC_APP_URL || "https://ticket.silentra.me").replace(/\/$/, "");
+    const origin = (process.env.NEXT_PUBLIC_APP_URL || "https://ticketbot.silentra.me").replace(/\/$/, "");
     const returnUrl = `${origin}/checkout/success?guildId=${encodeURIComponent(guildId)}&session_id={CHECKOUT_SESSION_ID}`;
     const bucket = Math.floor(Date.now() / CHECKOUT_BUCKET_MS);
     const checkout = await getStripeClient().checkout.sessions.create({
@@ -163,7 +163,7 @@ export class TicketStripeService {
   static async customerPortal(session: Session, guildId: string, requestUrl?: string) {
     await this.assertBillingAccess(session, guildId);
     const customer = await this.getOrCreateCustomer(session, guildId);
-    const origin = (process.env.NEXT_PUBLIC_APP_URL || (requestUrl ? new URL(requestUrl).origin : "https://ticket.silentra.me")).replace(/\/$/, "");
+    const origin = (process.env.NEXT_PUBLIC_APP_URL || (requestUrl ? new URL(requestUrl).origin : "https://ticketbot.silentra.me")).replace(/\/$/, "");
     const configuration = process.env.STRIPE_BILLING_PORTAL_CONFIGURATION_ID?.trim();
     const portal = await getStripeClient().billingPortal.sessions.create({ customer, return_url: `${origin}/dashboard?tab=Billing`, ...(configuration ? { configuration } : {}) });
     return portal.url;
