@@ -97,29 +97,53 @@ set search_path = pg_catalog
 as $$
 declare
   row_status text;
+  inserted_count integer;
   updated_count integer;
 begin
-  insert into public.stripe_webhook_events (event_id, event_type, status, attempts, processing_started_at)
+  insert into public.stripe_webhook_events (
+    event_id,
+    event_type,
+    status,
+    attempts,
+    processing_started_at
+  )
   values (p_event_id, p_event_type, 'processing', 1, now())
   on conflict (event_id) do nothing;
+
+  get diagnostics inserted_count = row_count;
+  if inserted_count = 1 then
+    return 'claimed';
+  end if;
 
   select status into row_status
   from public.stripe_webhook_events
   where event_id = p_event_id
   for update;
 
-  if row_status = 'processed' then return 'processed'; end if;
+  if row_status = 'processed' then
+    return 'processed';
+  end if;
 
   update public.stripe_webhook_events
-  set status = 'processing', attempts = attempts + 1, processing_started_at = now(), last_error = null
+  set
+    status = 'processing',
+    attempts = attempts + 1,
+    processing_started_at = now(),
+    last_error = null
   where event_id = p_event_id
     and (
       status = 'failed'
-      or status = 'processing' and processing_started_at < now() - make_interval(secs => p_lease_seconds)
+      or (
+        status = 'processing'
+        and processing_started_at < now() - make_interval(secs => greatest(1, least(p_lease_seconds, 3600)))
+      )
     );
 
   get diagnostics updated_count = row_count;
-  if updated_count = 0 then return 'processing'; end if;
+  if updated_count = 0 then
+    return 'processing';
+  end if;
+
   return 'claimed';
 end;
 $$;
