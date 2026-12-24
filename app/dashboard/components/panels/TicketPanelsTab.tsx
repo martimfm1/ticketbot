@@ -31,14 +31,21 @@ export function TicketPanelsTab({ data, guildId, onSaved, onToast }: Props) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setCategoryId(server?.ticketCategoryId ?? ""); setRoleId(server?.adminRoleId ?? ""); setTranscriptChannelId(server?.transcriptChannelId ?? ""); setLanguage(server?.language ?? "en"); setCustomization(server?.ticketCustomization ?? DEFAULTS);
+    const frame = window.requestAnimationFrame(() => {
+      setCategoryId(server?.ticketCategoryId ?? "");
+      setRoleId(server?.adminRoleId ?? "");
+      setTranscriptChannelId(server?.transcriptChannelId ?? "");
+      setLanguage(server?.language ?? "en");
+      setCustomization(server?.ticketCustomization ?? DEFAULTS);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [server?.guildId, server?.adminRoleId, server?.ticketCategoryId, server?.transcriptChannelId, server?.language, server?.ticketCustomization]);
 
   useEffect(() => {
-    if (!guildId) { setLoading(false); return; }
     let cancelled = false;
-    (async () => {
-      setLoading(true);
+    const frame = window.requestAnimationFrame(() => {
+      if (!guildId) { setLoading(false); return; }
+      void (async () => {
       try {
         const [r, c] = await Promise.all([
           fetch(`/api/dashboard/roles?guildId=${encodeURIComponent(guildId)}`, { cache: "no-store" }),
@@ -51,8 +58,9 @@ export function TicketPanelsTab({ data, guildId, onSaved, onToast }: Props) {
         setRoles(Array.isArray(rd.roles) ? rd.roles : []); setCategories(Array.isArray(cd.categories) ? cd.categories : []); setChannels(Array.isArray(cd.channels) ? cd.channels : []);
       } catch (error) { if (!cancelled) onToast(error instanceof Error ? error.message : "Não foi possível carregar os dados do Discord.", "error"); }
       finally { if (!cancelled) setLoading(false); }
-    })();
-    return () => { cancelled = true; };
+      })();
+    });
+    return () => { cancelled = true; window.cancelAnimationFrame(frame); };
   }, [guildId, onToast]);
 
   const update = <K extends keyof TicketCustomization>(key: K, value: TicketCustomization[K]) => setCustomization((v) => ({ ...v, [key]: value }));
