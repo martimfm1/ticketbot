@@ -4,23 +4,22 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe
 import { loadStripe } from "@stripe/stripe-js";
 import { ArrowLeft, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "");
 
 export function EmbeddedStripeCheckout({ guildId }: { guildId: string }) {
+  const searchParams = useSearchParams();
+  const priceId = searchParams.get("priceId")?.trim() ?? "";
   const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(() =>
+    !priceId || !guildId ? "Não foi selecionado nenhum plano para este servidor." : null
+  );
+  const [loading, setLoading] = useState(() => Boolean(priceId && guildId));
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const priceId = params.get("priceId")?.trim();
-    if (!priceId || !guildId) {
-      setError("Não foi selecionado nenhum plano para este servidor.");
-      setLoading(false);
-      return;
-    }
+    if (!priceId || !guildId) return;
 
     let cancelled = false;
     void fetch("/api/billing/checkout", {
@@ -46,17 +45,16 @@ export function EmbeddedStripeCheckout({ guildId }: { guildId: string }) {
       });
 
     return () => { cancelled = true; };
-  }, [guildId]);
+  }, [guildId, priceId]);
 
   const options = useMemo(() => clientSecret ? {
     clientSecret,
     onComplete: () => {
-      const params = new URLSearchParams(window.location.search);
-      const sessionId = params.get("session_id");
+      const sessionId = searchParams.get("session_id");
       const suffix = sessionId ? `&session_id=${encodeURIComponent(sessionId)}` : "";
       window.location.assign(`/checkout/success?guildId=${encodeURIComponent(guildId)}${suffix}`);
     },
-  } : undefined, [clientSecret, guildId]);
+  } : undefined, [clientSecret, guildId, searchParams]);
 
   return (
     <div className="mx-auto max-w-5xl">
