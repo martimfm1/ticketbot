@@ -93,7 +93,7 @@ create or replace function public.claim_stripe_webhook_event(
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog
 as $$
 declare
   row_status text;
@@ -128,7 +128,7 @@ create or replace function public.complete_stripe_webhook_event(p_event_id text)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog
 as $$
 begin
   update public.stripe_webhook_events
@@ -142,7 +142,7 @@ create or replace function public.fail_stripe_webhook_event(p_event_id text, p_e
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog
 as $$
 begin
   update public.stripe_webhook_events
@@ -158,3 +158,11 @@ alter table public.server_plan_assignments enable row level security;
 alter table public.stripe_webhook_events enable row level security;
 
 notify pgrst, 'reload schema';
+
+-- Only the trusted application backend may call the webhook bookkeeping RPCs.
+revoke all on function public.claim_stripe_webhook_event(text, text, integer) from public, anon, authenticated;
+revoke all on function public.complete_stripe_webhook_event(text) from public, anon, authenticated;
+revoke all on function public.fail_stripe_webhook_event(text, text) from public, anon, authenticated;
+grant execute on function public.claim_stripe_webhook_event(text, text, integer) to service_role;
+grant execute on function public.complete_stripe_webhook_event(text) to service_role;
+grant execute on function public.fail_stripe_webhook_event(text, text) to service_role;
