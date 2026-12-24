@@ -2,10 +2,13 @@ import NextAuth, { AuthOptions } from "next-auth";
 import DiscordProvider from "next-auth/providers/discord";
 import type { JWT } from "next-auth/jwt";
 
-const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
-
-if (!NEXTAUTH_SECRET) {
-  throw new Error("NEXTAUTH_SECRET is not configured in the production environment.");
+// Do not validate secrets at module evaluation: Next.js imports route modules
+// during build-time page-data collection, when runtime environment variables
+// may not be available. Validate when an auth request is actually handled.
+function assertAuthSecret(): void {
+  if (!process.env.NEXTAUTH_SECRET) {
+    throw new Error("NEXTAUTH_SECRET is not configured in the production environment.");
+  }
 }
 
 const DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token";
@@ -57,7 +60,7 @@ async function refreshDiscordAccessToken(token: JWT): Promise<JWT> {
 }
 
 export const authOptions: AuthOptions = {
-  secret: NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET,
 
   providers: [
     DiscordProvider({
@@ -155,4 +158,12 @@ export const authOptions: AuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-export { handler as GET, handler as POST };
+export async function GET(...args: Parameters<typeof handler>) {
+  assertAuthSecret();
+  return handler(...args);
+}
+
+export async function POST(...args: Parameters<typeof handler>) {
+  assertAuthSecret();
+  return handler(...args);
+}
