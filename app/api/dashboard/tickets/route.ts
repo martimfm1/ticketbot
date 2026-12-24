@@ -80,7 +80,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    if (!isSameOrigin(request)) return jsonError("Forbidden", 403);
+    if (!isSameOrigin(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const body = await request.json();
     const guildId = String(body.guildId ?? "");
     const channelId = String(body.channelId ?? "");
