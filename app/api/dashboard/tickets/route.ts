@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { supabaseServer } from "@/lib/supabase";
 import { jsonError, requireTicketAccess } from "@/lib/dashboard/ticket-auth";
+import { isSameOrigin } from "@/lib/security/request-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,6 +80,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    if (!isSameOrigin(request)) return jsonError("Forbidden", 403);
     const body = await request.json();
     const guildId = String(body.guildId ?? "");
     const channelId = String(body.channelId ?? "");
