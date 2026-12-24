@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Bot, BookOpen, Gauge, Layers3, Plus, ShieldAlert, Tags, Users, Workflow, X } from "lucide-react";
 
 const MODULES = [
@@ -30,10 +30,10 @@ export function PlatformTab({ guildId }: Props) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
 
-  const module = useMemo(() => MODULES.find((entry) => entry.key === active)!, [active]);
+  const activeModule = MODULES.find((entry) => entry.key === active)!;
   const readOnly = active === "csat";
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -47,9 +47,12 @@ export function PlatformTab({ guildId }: Props) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [guildId, active]);
 
-  useEffect(() => { void load(); }, [guildId, active]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => { void load(); });
+    return () => window.cancelAnimationFrame(frame);
+  }, [load]);
 
   async function createItem() {
     if (!name.trim()) return;
@@ -106,12 +109,12 @@ export function PlatformTab({ guildId }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="space-y-1 rounded-2xl border border-white/8 bg-zinc-950/60 p-2">
-          {MODULES.map((entry) => { const Icon = entry.icon; const selected = entry.key === active; return <button key={entry.key} type="button" onClick={() => setActive(entry.key)} className={["flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs transition", selected ? "bg-white/[0.06] text-white" : "text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-200"].join(" ")}><Icon className="size-4 shrink-0" /><span className="min-w-0 truncate">{entry.label}</span></button>; })}
+          {MODULES.map((entry) => { const Icon = entry.icon; const selected = entry.key === active; return <button key={entry.key} type="button" onClick={() => { setLoading(true); setError(null); setItems([]); setActive(entry.key); }} className={["flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs transition", selected ? "bg-white/[0.06] text-white" : "text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-200"].join(" ")}><Icon className="size-4 shrink-0" /><span className="min-w-0 truncate">{entry.label}</span></button>; })}
         </aside>
 
         <section className="min-w-0 rounded-2xl border border-white/8 bg-zinc-950/60 p-4 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h3 className="text-lg font-semibold text-white">{module.label}</h3><p className="mt-1 text-sm text-zinc-500">{module.description}</p></div>
+            <div><h3 className="text-lg font-semibold text-white">{activeModule.label}</h3><p className="mt-1 text-sm text-zinc-500">{activeModule.description}</p></div>
             {!readOnly ? <div className="flex w-full gap-2 sm:w-auto"><input value={name} onChange={(event) => setName(event.target.value)} placeholder={`Novo ${module.label.toLowerCase()}`} className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-white outline-none placeholder:text-zinc-700 focus:border-emerald-400/30 sm:w-64" /><button type="button" disabled={creating || !name.trim()} onClick={() => void createItem()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-zinc-950 disabled:opacity-40"><Plus className="size-3.5" /> Criar</button></div> : <p className="text-xs text-zinc-500">Visualização apenas</p>}
           </div>
 
