@@ -16,7 +16,7 @@ if (!supabaseServiceKey) {
  * Never import this module from client components.
  */
 export function createAdminClient() {
-  return createClient(supabaseUrl, supabaseServiceKey, {
+  return createClient(supabaseUrl!, supabaseServiceKey!, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

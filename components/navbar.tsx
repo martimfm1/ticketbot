@@ -7,6 +7,15 @@ import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
+type NavbarUser = {
+  id: string;
+  name?: string | null;
+  username?: string | null;
+  image?: string | null;
+  avatar?: string | null;
+  discriminator?: string | number | null;
+};
+
 const navLinks = [
   { label: "Features", href: "#features" },
   { label: "Pricing", href: "/pricing" },
@@ -18,7 +27,7 @@ const navLinks = [
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<any | null>(null);
+  const [user, setUser] = useState<NavbarUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -32,7 +41,11 @@ export function Navbar() {
     let mounted = true;
     fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then((response) => { if (!response.ok) throw new Error("no user"); return response.json(); })
-      .then((data) => { if (mounted) setUser(data); })
+      .then((data: unknown) => {
+        if (mounted && data && typeof data === "object" && !Array.isArray(data)) {
+          setUser(data as NavbarUser);
+        }
+      })
       .catch(() => { if (mounted) setUser(null); });
     return () => { mounted = false; };
   }, []);
@@ -45,7 +58,7 @@ export function Navbar() {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
-  function avatar(userData: any) {
+  function avatar(userData: NavbarUser | null) {
     if (!userData) return "/favicon.ico";
     if (userData.image) return userData.image;
     if (userData.avatar) return `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.${String(userData.avatar).startsWith("a_") ? "gif" : "png"}?size=128`;

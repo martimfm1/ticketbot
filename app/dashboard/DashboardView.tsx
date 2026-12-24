@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import type { DashboardMetrics } from "@/types/dashboard";
 import { useDashboard } from "@/hooks/dashboard/useDashboard";
@@ -27,18 +28,17 @@ interface Toast { id: string; type: "success" | "error"; message: string; }
 const VALID_TABS = ["Overview", "Inbox", "Servers", "Ticket Panels", "Support Platform", "Categories", "Staff", "Transcripts", "Analytics", "Billing", "Settings"] as const;
 
 export default function DashboardView({ user, initialData }: DashboardViewProps) {
-  const [activeTab, setActiveTab] = useState<string>("Overview");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    const tab = searchParams.get("tab");
+    return tab && (VALID_TABS as readonly string[]).includes(tab) ? tab : "Overview";
+  });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [guilds, setGuilds] = useState<DashboardGuild[]>([]);
-  const [guildId, setGuildId] = useState(initialData.server.current?.guildId ?? "");
+  const [guildId, setGuildId] = useState<string>(initialData.servers.current?.guildId ?? "");
   const [loadingGuilds, setLoadingGuilds] = useState(true);
   const [guildError, setGuildError] = useState<string | null>(null);
   const { data, loading, error: dashboardError, refresh } = useDashboard({ guildId, initialData });
-
-  useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab && (VALID_TABS as readonly string[]).includes(tab)) setActiveTab(tab);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +92,7 @@ export default function DashboardView({ user, initialData }: DashboardViewProps)
 
   async function handleModerateSuggestion(messageId: string, status: "Approved" | "Rejected") {
     try {
-      const response = await fetch("/api/suggestions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message_id: messageId, status, guild_id: guildId }) });
+      const response = await fetch("/api/suggestions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message_id: messageId, status: status.toLowerCase(), guild_id: guildId }) });
       if (!response.ok) throw new Error(`Failed to update suggestion: ${response.status}`);
       await refresh();
       addToast(status === "Approved" ? "Sugestão aprovada." : "Sugestão rejeitada.");

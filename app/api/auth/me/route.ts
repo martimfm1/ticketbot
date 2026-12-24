@@ -10,7 +10,7 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    id: (session.user as any).id,
+    id: session.user.id,
     name: session.user.name,
     username: session.user.name,
     image: session.user.image,

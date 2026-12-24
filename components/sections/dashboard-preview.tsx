@@ -13,7 +13,6 @@ import {
   Bell,
   TrendingUp,
   TrendingDown,
-  MoreHorizontal,
   ChevronDown,
   CheckCircle2,
   Clock,
@@ -29,7 +28,6 @@ import {
   activityData,
   recentActivity,
   sidebarItems,
-  servers,
 } from "@/lib/data";
 
 const iconMap = {
@@ -141,7 +139,7 @@ export function DashboardPreview() {
             <div>
               <h3 className="text-sm font-semibold text-white">Overview</h3>
               <p className="text-[10px] text-zinc-500">
-                Welcome back, here's what's happening today
+                Welcome back, here&apos;s what&apos;s happening today
               </p>
             </div>
             <button className="flex items-center gap-1.5 rounded-lg border border-white/8 bg-white/5 px-2.5 py-1.5 text-[10px] text-zinc-300 transition-colors hover:bg-white/10">

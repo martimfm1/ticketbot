@@ -69,7 +69,8 @@ create table if not exists public.ticket_tags (
 );
 
 create table if not exists public.ticket_tag_links (
-  ticket_id uuid not null,
+  -- Tickets are keyed by their Discord channel_id (BIGINT), not a UUID.
+  ticket_id bigint not null references public.tickets(channel_id) on delete cascade,
   tag_id uuid not null references public.ticket_tags(id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (ticket_id, tag_id)
@@ -171,5 +172,33 @@ create index if not exists ticket_audit_logs_guild_idx on public.ticket_audit_lo
 -- Optional per-guild feature flags for staged rollouts.
 alter table public.servers
   add column if not exists feature_flags jsonb not null default '{}'::jsonb;
+
+notify pgrst, 'reload schema';
+
+-- Apply the same backend-only access model to every table created above.
+do $$
+declare
+  item record;
+begin
+  for item in
+    select schemaname, tablename
+    from pg_tables
+    where schemaname = 'public'
+  loop
+    execute format('alter table %I.%I enable row level security', item.schemaname, item.tablename);
+    execute format('revoke all privileges on table %I.%I from anon, authenticated', item.schemaname, item.tablename);
+    execute format('grant all privileges on table %I.%I to service_role', item.schemaname, item.tablename);
+  end loop;
+
+  for item in
+    select sequence_schema, sequence_name
+    from information_schema.sequences
+    where sequence_schema = 'public'
+  loop
+    execute format('revoke all privileges on sequence %I.%I from anon, authenticated', item.sequence_schema, item.sequence_name);
+    execute format('grant usage, select, update on sequence %I.%I to service_role', item.sequence_schema, item.sequence_name);
+  end loop;
+end;
+$$;
 
 notify pgrst, 'reload schema';

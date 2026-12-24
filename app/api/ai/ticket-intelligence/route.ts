@@ -5,12 +5,14 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { assertGuildAccess } from "@/lib/discord/guild-access";
 import { requireGuildFeature } from "@/lib/billing/require-feature";
 import { groundedSuggestion } from "@/lib/ai/ticket-intelligence";
+import { isSameOrigin } from "@/lib/security/request-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOrigin(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

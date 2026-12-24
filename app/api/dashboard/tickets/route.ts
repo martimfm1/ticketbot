@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { supabaseServer } from "@/lib/supabase";
 import { jsonError, requireTicketAccess } from "@/lib/dashboard/ticket-auth";
+import { isSameOrigin } from "@/lib/security/request-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ const SNOWFLAKE = /^\d{17,20}$/;
 const ALLOWED_STATUS = new Set(["open", "pending", "closed"]);
 const ALLOWED_PRIORITY = new Set(["low", "normal", "high", "urgent"]);
 
-function normalizeTicket(ticket: Record<string, any>) {
+function normalizeTicket(ticket: Record<string, unknown>) {
   return {
     channelId: String(ticket.channel_id),
     guildId: ticket.guild_id == null ? null : String(ticket.guild_id),
@@ -79,6 +80,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    if (!isSameOrigin(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const body = await request.json();
     const guildId = String(body.guildId ?? "");
     const channelId = String(body.channelId ?? "");

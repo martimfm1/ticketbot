@@ -26,6 +26,12 @@ export function TicketsTab({ data, guildId, onRefresh, onToast }: TicketsTabProp
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  const selectTicket = (ticket: DashboardTicket | null) => {
+    setSelected(ticket);
+    setMessages([]);
+    setLoadingMessages(Boolean(ticket));
+  };
+
   const visibleTickets = useMemo(() => {
     return data.tickets.recent.filter((ticket) => {
       const statusOk = statusFilter === "all" || ticket.status.toLowerCase() === statusFilter;
@@ -35,13 +41,9 @@ export function TicketsTab({ data, guildId, onRefresh, onToast }: TicketsTabProp
   }, [data.tickets.recent, statusFilter, priorityFilter]);
 
   useEffect(() => {
-    if (!selected) {
-      setMessages([]);
-      return;
-    }
+    if (!selected) return;
 
     let cancelled = false;
-    setLoadingMessages(true);
 
     void fetch(
       `/api/dashboard/tickets/${encodeURIComponent(selected.channelId)}/messages?guildId=${encodeURIComponent(guildId)}`,
@@ -138,7 +140,7 @@ export function TicketsTab({ data, guildId, onRefresh, onToast }: TicketsTabProp
                 <div className="p-8 text-center text-xs text-zinc-600">No tickets match these filters.</div>
               ) : (
                 visibleTickets.map((ticket) => (
-                  <button key={`${ticket.guildId}-${ticket.channelId}`} type="button" onClick={() => setSelected(ticket)} className={`min-h-[88px] w-full border-b border-zinc-800/60 px-3 py-4 text-left transition-colors active:bg-zinc-900 sm:px-4 ${selected?.channelId === ticket.channelId ? "bg-zinc-900" : "hover:bg-zinc-900/80"}`}>
+                  <button key={`${ticket.guildId}-${ticket.channelId}`} type="button" onClick={() => selectTicket(ticket)} className={`min-h-[88px] w-full border-b border-zinc-800/60 px-3 py-4 text-left transition-colors active:bg-zinc-900 sm:px-4 ${selected?.channelId === ticket.channelId ? "bg-zinc-900" : "hover:bg-zinc-900/80"}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-zinc-200">{ticket.subject || "No subject"}</p>
@@ -165,7 +167,7 @@ export function TicketsTab({ data, guildId, onRefresh, onToast }: TicketsTabProp
               <div className="flex min-h-[520px] flex-col lg:min-h-[560px]">
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-800/70 bg-zinc-950/95 p-3 backdrop-blur-xl sm:p-4">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <button type="button" onClick={() => setSelected(null)} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 lg:hidden" aria-label="Voltar à lista de tickets"><ArrowLeft className="size-4" /></button>
+                    <button type="button" onClick={() => selectTicket(null)} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 lg:hidden" aria-label="Voltar à lista de tickets"><ArrowLeft className="size-4" /></button>
                     <div className="min-w-0"><h2 className="truncate text-sm font-semibold text-zinc-100">{selected.subject || "No subject"}</h2><p className="mt-1 truncate font-mono text-[10px] text-zinc-600">#{selected.channelId} · {selected.userId}</p></div>
                   </div>
                   <button type="button" onClick={() => setSelected(null)} className="hidden size-10 shrink-0 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-900 hover:text-zinc-200 lg:flex" aria-label="Close details"><X className="size-4" /></button>

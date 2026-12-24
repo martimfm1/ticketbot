@@ -25,7 +25,8 @@ export default function LoginPage() {
 
   // Evita Hydration Mismatch no ano do rodapé
   useEffect(() => {
-          setYear(new Date().getFullYear());
+    const frame = window.requestAnimationFrame(() => setYear(new Date().getFullYear()));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const handleDiscordLogin = async () => {

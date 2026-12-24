@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Bot, BookOpen, Gauge, Layers3, Plus, ShieldAlert, Tags, Users, Workflow, X } from "lucide-react";
 
 const MODULES = [
@@ -30,9 +30,10 @@ export function PlatformTab({ guildId }: Props) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
 
-  const module = useMemo(() => MODULES.find((entry) => entry.key === active)!, [active]);
+  const activeModule = MODULES.find((entry) => entry.key === active)!;
+  const readOnly = active === "csat";
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -46,9 +47,12 @@ export function PlatformTab({ guildId }: Props) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [guildId, active]);
 
-  useEffect(() => { void load(); }, [guildId, active]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => { void load(); });
+    return () => window.cancelAnimationFrame(frame);
+  }, [load]);
 
   async function createItem() {
     if (!name.trim()) return;
@@ -105,19 +109,19 @@ export function PlatformTab({ guildId }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="space-y-1 rounded-2xl border border-white/8 bg-zinc-950/60 p-2">
-          {MODULES.map((entry) => { const Icon = entry.icon; const selected = entry.key === active; return <button key={entry.key} type="button" onClick={() => setActive(entry.key)} className={["flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs transition", selected ? "bg-white/[0.06] text-white" : "text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-200"].join(" ")}><Icon className="size-4 shrink-0" /><span className="min-w-0 truncate">{entry.label}</span></button>; })}
+          {MODULES.map((entry) => { const Icon = entry.icon; const selected = entry.key === active; return <button key={entry.key} type="button" onClick={() => { setLoading(true); setError(null); setItems([]); setActive(entry.key); }} className={["flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs transition", selected ? "bg-white/[0.06] text-white" : "text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-200"].join(" ")}><Icon className="size-4 shrink-0" /><span className="min-w-0 truncate">{entry.label}</span></button>; })}
         </aside>
 
         <section className="min-w-0 rounded-2xl border border-white/8 bg-zinc-950/60 p-4 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h3 className="text-lg font-semibold text-white">{module.label}</h3><p className="mt-1 text-sm text-zinc-500">{module.description}</p></div>
-            <div className="flex w-full gap-2 sm:w-auto"><input value={name} onChange={(event) => setName(event.target.value)} placeholder={`Novo ${module.label.toLowerCase()}`} className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-white outline-none placeholder:text-zinc-700 focus:border-emerald-400/30 sm:w-64" /><button type="button" disabled={creating || !name.trim()} onClick={() => void createItem()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-zinc-950 disabled:opacity-40"><Plus className="size-3.5" /> Criar</button></div>
+            <div><h3 className="text-lg font-semibold text-white">{activeModule.label}</h3><p className="mt-1 text-sm text-zinc-500">{activeModule.description}</p></div>
+            {!readOnly ? <div className="flex w-full gap-2 sm:w-auto"><input value={name} onChange={(event) => setName(event.target.value)} placeholder={`Novo ${activeModule.label.toLowerCase()}`} className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-white outline-none placeholder:text-zinc-700 focus:border-emerald-400/30 sm:w-64" /><button type="button" disabled={creating || !name.trim()} onClick={() => void createItem()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-zinc-950 disabled:opacity-40"><Plus className="size-3.5" /> Criar</button></div> : <p className="text-xs text-zinc-500">Visualização apenas</p>}
           </div>
 
           {error ? <div className="mt-4 rounded-xl border border-red-400/15 bg-red-400/[0.04] px-3 py-2 text-xs text-red-300">{error}</div> : null}
           {loading ? <div className="mt-8 grid gap-2 sm:grid-cols-2"><div className="h-20 animate-pulse rounded-xl bg-white/[0.03]" /><div className="h-20 animate-pulse rounded-xl bg-white/[0.03]" /></div> : null}
           {!loading && !error && items.length === 0 ? <div className="mt-8 rounded-xl border border-dashed border-white/8 p-8 text-center text-sm text-zinc-600">Ainda não tens itens neste módulo.</div> : null}
-          {!loading && items.length > 0 ? <div className="mt-5 grid gap-2 sm:grid-cols-2">{items.map((item) => { const id = String(item.id); return <article key={id} className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-4"><div className="min-w-0"><p className="truncate text-sm font-medium text-zinc-200">{displayName(item)}</p><p className="mt-1 truncate font-mono text-[9px] text-zinc-700">{id}</p></div><button type="button" onClick={() => void removeItem(id)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-400/10 hover:text-red-300" aria-label="Eliminar"><X className="size-4" /></button></article>; })}</div> : null}
+          {!loading && items.length > 0 ? <div className="mt-5 grid gap-2 sm:grid-cols-2">{items.map((item) => { const id = String(item.id); return <article key={id} className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-4"><div className="min-w-0"><p className="truncate text-sm font-medium text-zinc-200">{displayName(item)}</p><p className="mt-1 truncate font-mono text-[9px] text-zinc-700">{id}</p></div>{!readOnly ? <button type="button" onClick={() => void removeItem(id)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-400/10 hover:text-red-300" aria-label="Eliminar"><X className="size-4" /></button> : null}</article>; })}</div> : null}
         </section>
       </div>
     </div>

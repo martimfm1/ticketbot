@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ExternalLink, Loader2, ShieldCheck, Sparkles, Zap, Crown } from "lucide-react";
 import type { DashboardMetrics } from "@/types/dashboard";
 
@@ -17,9 +17,9 @@ export function BillingTab({ data }: { data: DashboardMetrics }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const guildId = data.server.current?.guildId ?? "";
+  const guildId = data.servers.current?.guildId ?? "";
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!guildId) return;
     setLoading(true);
     try {
@@ -36,9 +36,12 @@ export function BillingTab({ data }: { data: DashboardMetrics }) {
       setError(null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível carregar o billing."); }
     finally { setLoading(false); }
-  };
+  }, [guildId]);
 
-  useEffect(() => { void load(); }, [guildId]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => { void load(); });
+    return () => window.cancelAnimationFrame(frame);
+  }, [load]);
   const currentPlan = subscription?.plan ?? "free";
   const currentStatus = subscription?.subscription?.status;
   const activePlan = useMemo(() => billing?.plans.find((plan) => plan.id === currentPlan), [billing, currentPlan]);
@@ -90,4 +93,3 @@ export function BillingTab({ data }: { data: DashboardMetrics }) {
   </div>;
 }
 
-type BillingPlan = BillingResponse["plans"][number];
