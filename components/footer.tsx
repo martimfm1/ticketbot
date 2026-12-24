@@ -1,5 +1,6 @@
 import { Ticket } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import Link from "next/link";
 
 const links = {
   Product: [
@@ -33,7 +34,7 @@ export function Footer() {
         <div className="flex flex-col lg:flex-row gap-12">
           {/* Brand */}
           <div className="lg:w-64 shrink-0">
-            <a
+            <Link
               href="/"
               className="flex items-center gap-2 mb-4"
               aria-label="SILENTRA Ticket home"
@@ -45,7 +46,7 @@ export function Footer() {
                 SILENTRA{" "}
                 <span className="text-muted-foreground font-normal">Ticket</span>
               </span>
-            </a>
+            </Link>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-xs text-pretty">
               Professional Discord ticket management. Built for communities
               that care about support quality.
