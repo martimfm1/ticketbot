@@ -4,29 +4,31 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe
 import { loadStripe } from "@stripe/stripe-js";
 import { ArrowLeft, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "");
 
 export function EmbeddedStripeCheckout({ guildId }: { guildId: string }) {
-  const searchParams = useSearchParams();
-  const priceId = searchParams.get("priceId")?.trim() ?? "";
   const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(() =>
-    !priceId || !guildId ? "Não foi selecionado nenhum plano para este servidor." : null
-  );
-  const [loading, setLoading] = useState(() => Boolean(priceId && guildId));
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!priceId || !guildId) return;
-
     let cancelled = false;
-    void fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ guildId, priceId }),
-    })
+    const frame = window.requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      const priceId = params.get("priceId")?.trim();
+      if (!priceId || !guildId) {
+        setError("Não foi selecionado nenhum plano para este servidor.");
+        setLoading(false);
+        return;
+      }
+
+      void fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guildId, priceId }),
+      })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.error || "Não foi possível iniciar o checkout.");
@@ -44,17 +46,21 @@ export function EmbeddedStripeCheckout({ guildId }: { guildId: string }) {
         if (!cancelled) setLoading(false);
       });
 
-    return () => { cancelled = true; };
-  }, [guildId, priceId]);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [guildId]);
 
   const options = useMemo(() => clientSecret ? {
     clientSecret,
     onComplete: () => {
-      const sessionId = searchParams.get("session_id");
+      const sessionId = new URLSearchParams(window.location.search).get("session_id");
       const suffix = sessionId ? `&session_id=${encodeURIComponent(sessionId)}` : "";
       window.location.assign(`/checkout/success?guildId=${encodeURIComponent(guildId)}${suffix}`);
     },
-  } : undefined, [clientSecret, guildId, searchParams]);
+  } : undefined, [clientSecret, guildId]);
 
   return (
     <div className="mx-auto max-w-5xl">
