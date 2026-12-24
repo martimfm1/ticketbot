@@ -35,7 +35,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function validateGuildId(value: unknown): value is string {
-  return typeof value === "string" && /^\\d{17,20}$/.test(value);
+  return typeof value === "string" && /^\d{17,20}$/.test(value);
 }
 
 function isUuid(value: unknown): value is string {
@@ -136,7 +136,7 @@ function normalizeResourcePayload(
       output[key] = null;
       return;
     }
-    if (typeof value !== "string" || !/^\\d{17,20}$/.test(value)) {
+    if (typeof value !== "string" || !/^\d{17,20}$/.test(value)) {
       throw new InvalidPayloadError(`Invalid ${key}.`);
     }
     output[key] = value;
@@ -208,11 +208,11 @@ function normalizeResourcePayload(
     if (Object.prototype.hasOwnProperty.call(input, "slug")) {
       putString("slug", 120, creating, "slug");
       if (typeof output.slug === "string") {
-        output.slug = (output.slug as string).normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+        output.slug = (output.slug as string).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
           .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
       }
     } else if (creating && typeof output.title === "string") {
-      const base = output.title.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+      const base = output.title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "article";
       output.slug = `${base}-${crypto.randomUUID().slice(0, 8)}`;
     }
