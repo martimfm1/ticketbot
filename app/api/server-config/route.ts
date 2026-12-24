@@ -8,7 +8,7 @@ import { planHasFeature } from "@/lib/billing/entitlements";
 import { TicketStripeService } from "@/services/billing/ticket-stripe.service";
 import { isSameOrigin } from "@/lib/security/request-origin";
 
-const SNOWFLAKE = /^\\d{17,20}$/;
+const SNOWFLAKE = /^\d{17,20}$/;
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const MAX_SECURITY_CONFIG_LENGTH = 12_000;
 
@@ -20,7 +20,7 @@ function cleanSnowflake(value: unknown): string | null {
 function cleanText(value: unknown, maxLength: number): string | null {
   if (value == null) return null;
   if (typeof value !== "string") return null;
-  const normalized = value.replace(/\\u0000/g, "").trim();
+  const normalized = value.replace(/\u0000/g, "").trim();
   return normalized ? normalized.slice(0, maxLength) : null;
 }
 
