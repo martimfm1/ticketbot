@@ -44,3 +44,17 @@ jobs:
 
       - name: Production build
         run: pnpm build
+        env:
+          # Build-only placeholders: never reused by hosting/runtime deployments.
+          NEXTAUTH_URL: https://ticket.silentra.me
+          NEXTAUTH_SECRET: ci-build-only-not-a-production-secret
+          DISCORD_CLIENT_ID: "000000000000000000"
+          DISCORD_CLIENT_SECRET: ci-build-only-placeholder
+          NEXT_PUBLIC_SUPABASE_URL: https://ci-build-placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-only-placeholder
+          SUPABASE_SERVICE_ROLE_KEY: ci-build-only-placeholder
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_build_placeholder
+          STRIPE_SECRET_KEY: sk_test_ci_build_placeholder
+          STRIPE_WEBHOOK_SECRET: whsec_ci_build_placeholder
+          NEXT_PUBLIC_APP_URL: https://ticket.silentra.me
+          RATE_LIMIT_SECRET: ci-build-only-placeholder
