@@ -26,7 +26,8 @@ create index if not exists security_infractions_last_infraction_idx
 create or replace function public.touch_security_updated_at()
 returns trigger
 language plpgsql
-as $$
+set search_path = pg_catalog
+as $
 begin
   new.updated_at = now();
   return new;
@@ -44,3 +45,51 @@ before update on public.security_infractions
 for each row execute function public.touch_security_updated_at();
 
 notify pgrst, 'reload schema';
+
+-- This app uses only server-side service-role access (web dashboard and Discord bot).
+-- RLS stays enabled as defence in depth, while direct Data API access is removed.
+do $$
+declare
+  item record;
+begin
+  for item in
+    select schemaname, tablename
+    from pg_tables
+    where schemaname = 'public'
+  loop
+    execute format('alter table %I.%I enable row level security', item.schemaname, item.tablename);
+    execute format('revoke all privileges on table %I.%I from anon, authenticated', item.schemaname, item.tablename);
+    execute format('grant all privileges on table %I.%I to service_role', item.schemaname, item.tablename);
+  end loop;
+
+  for item in
+    select sequence_schema, sequence_name
+    from information_schema.sequences
+    where sequence_schema = 'public'
+  loop
+    execute format('revoke all privileges on sequence %I.%I from anon, authenticated', item.sequence_schema, item.sequence_name);
+    execute format('grant usage, select, update on sequence %I.%I to service_role', item.sequence_schema, item.sequence_name);
+  end loop;
+end;
+$$;
+
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public
+  revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public
+  grant all on tables to service_role;
+alter default privileges for role postgres in schema public
+  grant usage, select, update on sequences to service_role;
+
+alter function public.touch_security_updated_at() set search_path = pg_catalog;
+revoke all on function public.touch_security_updated_at() from public, anon, authenticated;
+revoke all on function public.touch_ticket_updated_at() from public, anon, authenticated;
+
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$$;
