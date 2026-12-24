@@ -17,7 +17,7 @@ export function BillingTab({ data }: { data: DashboardMetrics }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const guildId = data.server.current?.guildId ?? "";
+  const guildId = data.servers.current?.guildId ?? "";
 
   const load = async () => {
     if (!guildId) return;
@@ -90,4 +90,3 @@ export function BillingTab({ data }: { data: DashboardMetrics }) {
   </div>;
 }
 
-type BillingPlan = BillingResponse["plans"][number];
